@@ -72,7 +72,15 @@ Fields: `label`, `sub`, `accent`, `box` (color), `color`, `size` (percent, defau
 ### map
 Fields: `places` (city or country names, or `{"name":"Site","lat":41.1,"lon":28.7}`), `style` (dark, light, flux, paper, sat, or your own colors `{"land":"#..","sea":"#..","line":"#..","route":"#..","ink":"#..","acc":"#..","bg":"#.."}`), `travel` (seconds), `unit` (km, mi), `grid`, `labels`, `distance` (true or false). A map fills the frame, so use it as a scene's first layer.
 
-- `map/globe` Globe spins and stops on one place. 7.2 s
+**Street level:** add `"street": true` to `globe`, `pin`, `route` or `fly`. Real streets, parks, water and rail lines are downloaded from OpenStreetMap and kept for later runs.
+
+- `places`: an address or place name (`"Galata Kulesi, İstanbul"`), or `{"name","lat","lon"}`. `name` is the label. `{"name":"Our shop","find":"Istiklal Cd. 10, Beyoglu"}` searches one text and shows another. `icon`: gen, train, metro, tram, bus, hosp, uni, school, mall.
+- `mode` (route): `car` (default) and `walk` follow the roads, `straight` draws direct lines. The label counts up to that distance.
+- `pin`: pin color. Places can be at most 25 km apart.
+- `check` prints which address each text matched and the distances. Use those numbers in your texts.
+- Street scenes in one video share their map, so a `globe` that ends on the first place cuts well to a `route`.
+
+- `map/globe` Globe spins and stops on one place. 9.9 s
 - `map/country` One country is highlighted. 5.8 s
 - `map/pin` Pins drop on 1-8 places. 5.9 s
 - `map/route` A line travels through 2-8 places, with distance. 6.8 s

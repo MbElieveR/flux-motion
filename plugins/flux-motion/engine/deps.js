@@ -10,6 +10,7 @@ function add(pkg) {
   const r = cp.spawnSync("npm", ["install", "--no-audit", "--no-fund", "--loglevel=error", pkg], { cwd: DIR, shell: process.platform === "win32", encoding: "utf8" });
   if (r.status !== 0) throw new Error("npm could not install " + pkg + ". Check that npm is available and registry.npmjs.org is reachable.\n" + (r.stderr || (r.error && r.error.message) || ""));
 }
+exports.DIR = DIR;
 exports.canvas = () => { let c = from("@napi-rs/canvas"); if (!c) { add(CANVAS); c = from("@napi-rs/canvas"); } if (!c) throw new Error("The canvas module did not load after installation."); return c; };
 const works = (f) => { const r = cp.spawnSync(f, ["-hide_banner", "-encoders"], { encoding: "utf8" }); return r.status === 0 && /libx264/.test(r.stdout); };
 exports.ffmpeg = () => {

@@ -12,5 +12,6 @@ const spec = (L, o) => Object.assign({ size: "480x270", lang: "tr", bg: "#3A4A5A
   for (const cam of X.CAMS) { const S = { size: "480x270", bg: { use: "bg/bg_dots" }, scenes: [{ dur: 2, camera: cam }] }, c = await X.composer(R, S, "."); for (const t of [0.01, 0.1, 1, 1.99]) { const p = px(c.frame(t)); let h = 0; for (let i = 3; i < p.length; i += 4) if (p[i] < 250) h++; T(cam + " fills the frame at " + t + " " + h, !h); } }
   const E1 = (S) => X.check(R, S, ".").join("\n");
   T("unknown element", /Close: .*rise_up/.test(E1(spec({ use: "text/rise_upp", text: "a" })))); T("line count", /exactly 3/.test(E1(spec({ use: "text/ty_sidebar", text: "a" })))); T("place", /Place not found/.test(E1(spec({ use: "map/pin", places: ["Qwxzy"] })))); T("param", /unknown param/.test(E1(spec({ use: "text/pop", text: "a", params: { zz: 1 } })))); T("field", /unknown field/.test(E1(spec({ use: "text/pop", text: "a", colour: "x" })))); T("file", /file not found/.test(E1(spec({ use: "image", src: "no.png" })))); T("color", /RRGGBB/.test(E1(spec({ use: "text/pop", text: "a", color: "red" }))));
+  await require("./test-street.js")(X, R, T, px, diff);
   console.log(ok + " ok, " + bad + " failed"); process.exit(bad ? 1 : 0);
 })();

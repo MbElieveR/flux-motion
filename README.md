@@ -26,7 +26,8 @@ All rights reserved. You may use FLUX Motion for free, also for paid work, and t
 ## Credits
 
 - Fonts: Archivo by The Archivo Project Authors, SIL Open Font License 1.1 (`engine/fonts/OFL-Archivo.txt`). Static weights, renamed.
-- Map data: Natural Earth, public domain.
+- Map data: Natural Earth, public domain. Street maps: © OpenStreetMap contributors, ODbL. Keep the credit that the map shows.
+- Street maps need the internet the first time: the place names you type go to Nominatim or Photon, and the map area to an Overpass server. Nothing else is sent.
 - Sounds: synthesized for FLUX.
 - Installed on first run: `@napi-rs/canvas` (MIT) and ffmpeg (LGPL/GPL).
 

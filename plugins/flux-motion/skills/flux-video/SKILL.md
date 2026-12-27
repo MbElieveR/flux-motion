@@ -49,8 +49,23 @@ The first run installs two npm packages (a canvas, and ffmpeg if the machine has
 - Put sounds on the cuts and on the hits: `whoosh` on a transition's middle, `impact` on a slam, `pop` on a pin. `at` is the moment the sound is loudest.
 - Set `"lang": "tr"` for Turkish: it changes the number format, map labels and default labels. Write the text itself with correct Turkish letters, also in capitals (İ, I).
 
+## Streets and addresses
+
+For places inside a city, a distance between two addresses, or "how to get there", use a map with `"street": true`.
+
+1. Run `find "place, district, city"` for each place. Businesses often have branches: compare the address, and tell the user which one you used. If the place is missing, search its street and set `name` yourself.
+2. Write the places with `name`, `lat` and `lon`.
+3. Run `check`: it prints the road distance and the straight distance. Only use those numbers, and say in the video which one it is ("by car", "in a straight line").
+
+```json
+{ "use": "map/route", "street": true, "travel": 4, "places": [
+  { "name": "Galata Kulesi", "lat": 41.02564, "lon": 28.97418 }, { "name": "Taksim", "lat": 41.03696, "lon": 28.98508, "icon": "metro" }] }
+```
+
+A good order: `map/globe` on the first place (about 7 s), `map/route` (about 8 s), then the distance as a large counter.
+
 ## Limits
 
-- Maps cover countries and cities. Give `lat` and `lon` for anything smaller. There is no street-level map.
+- Street maps cover places up to 25 km apart. They need the internet once: nominatim.openstreetmap.org or photon.komoot.io for addresses, and one Overpass server. If all are blocked, tell the user which hosts to allow. The way ignores turn bans and traffic, so do not state a travel time.
 - It does not generate voices, music or photos. The user's own files work: `voice`, `music`, image layers.
 - It does not edit video clips. For graphics over someone's footage, set `"bg": "none"` and use `render --alpha`: it makes a transparent ProRes 4444 `.mov` for an editing program.

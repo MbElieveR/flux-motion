@@ -70,6 +70,14 @@ ${li("loc")}
 ### map
 Fields: \`places\` (city or country names, or \`{"name":"Site","lat":41.1,"lon":28.7}\`), \`style\` (dark, light, flux, paper, sat, or your own colors \`{"land":"#..","sea":"#..","line":"#..","route":"#..","ink":"#..","acc":"#..","bg":"#.."}\`), \`travel\` (seconds), \`unit\` (km, mi), \`grid\`, \`labels\`, \`distance\` (true or false). A map fills the frame, so use it as a scene's first layer.
 
+**Street level:** add \`"street": true\` to \`globe\`, \`pin\`, \`route\` or \`fly\`. Real streets, parks, water and rail lines are downloaded from OpenStreetMap and kept for later runs.
+
+- \`places\`: an address or place name (\`"Galata Kulesi, İstanbul"\`), or \`{"name","lat","lon"}\`. \`name\` is the label. \`{"name":"Our shop","find":"Istiklal Cd. 10, Beyoglu"}\` searches one text and shows another. \`icon\`: gen, train, metro, tram, bus, hosp, uni, school, mall.
+- \`mode\` (route): \`car\` (default) and \`walk\` follow the roads, \`straight\` draws direct lines. The label counts up to that distance.
+- \`pin\`: pin color. Places can be at most 25 km apart.
+- \`check\` prints which address each text matched and the distances. Use those numbers in your texts.
+- Street scenes in one video share their map, so a \`globe\` that ends on the first place cuts well to a \`route\`.
+
 ${G.map.map((e) => "- `map/" + e.id + "` " + e.name + ". " + len(e)).join("\n")}
 
 ### bg

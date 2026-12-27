@@ -1,21 +1,22 @@
 #!/usr/bin/env node
 /* FLUX Motion CLI. Run without arguments for help. */
 "use strict";
-const fs = require("fs"), os = require("os"), path = require("path"), cp = require("child_process"), D = require("./deps.js"), X = require("./compose.js");
+const fs = require("fs"), os = require("os"), path = require("path"), cp = require("child_process"), D = require("./deps.js"), X = require("./compose.js"), Z = require("./street.js");
 const A = process.argv.slice(2), cmd = A.shift(), opt = {}, pos = [];
 for (let i = 0; i < A.length; i++) { const m = /^--?([a-z]+)$/.exec(A[i]); if (!m) pos.push(A[i]); else if (/^(draft|alpha|json)$/.test(m[1])) opt[m[1]] = true; else opt[m[1]] = A[++i]; }
 const die = (m) => { console.error(m); process.exit(1); };
 const HELP = `FLUX Motion
   list [group]                       elements you can use (text, counter, shape, loc, fx, bg, overlay, band, map, camera, transition, sfx, fonts)
   info <group/id>                    every setting of one element, with defaults
+  find "<address or place>"          coordinates for street-level maps
   check <video.json>                 find mistakes in a spec without rendering
   still <video.json> -t 1.5 -o a.png one frame
   sheet <video.json> -o sheet.png    contact sheet of the whole video (-n 12 frames)
   render <video.json> -o out.mp4     final video (--draft: half size, --alpha: transparent .mov)`;
 
-function spec(R) {
+async function spec(R) {
   const f = pos[0]; if (!f) die("Which video.json?"); let S; try { S = JSON.parse(fs.readFileSync(f, "utf8")); } catch (e) { die(f + ": " + e.message); }
-  const dir = path.dirname(path.resolve(f)), E = X.check(R, S, dir); if (E.length) die("Problems in " + f + ":\n- " + E.join("\n- ")); return { S, dir, f };
+  const dir = path.dirname(path.resolve(f)), z = X.size(S) || [16, 9], Q = await Z.prepare(R, S, z[0] / z[1]), E = Q.errors.concat(X.check(R, S, dir)); if (E.length) die("Problems in " + f + ":\n- " + E.join("\n- ")); return { S, dir, f, notes: Q.notes };
 }
 const outFile = (d) => { const o = path.resolve(opt.o || d); fs.mkdirSync(path.dirname(o), { recursive: true }); return o; };
 const draft = (S, c) => { if (!opt.draft) return S; const e = (v) => Math.round(v / 4) * 2; return Object.assign({}, S, { size: e(c.W) + "x" + e(c.H) }); };
@@ -46,12 +47,13 @@ async function part(R, c, ff, f, a, b, tick) { // frames a..b-1 -> one segment
   if (cmd === "info") {
     const e = R.IDX[pos[0]]; if (!e) die("Unknown element. Run: list"); const L = { use: pos[0], places: ["Istanbul", "Ankara"], text: e.cat === "text" && !e.p.typo ? "Text" : undefined }, V = X.vars(R, {}), P = X.payload(R, L, V), f = R.w.PRV_PARAMS[e.cat], d = R.w.PRV_R[e.cat === "map" ? "maps" : e.cat](e.id, P);
     console.log(pos[0] + "  " + e.name + "\nsuggested length: " + (d ? Math.round(d.dur * 10) / 10 + " s" : "-")); if (e.p.typo) console.log("lines: " + P.typo.items.filter((i) => i.k === "t").map((i) => JSON.stringify(i.x)).join(", "));
-    if (e.cat === "map") console.log('fields: places ["Paris", {"name","lat","lon"}], style dark|light|flux|paper|sat or {land,sea,line,route,ink,acc,bg}, travel (s), unit km|mi, grid, labels, distance');
+    if (e.cat === "map") console.log('fields: places ["Paris", {"name","lat","lon"}], style dark|light|flux|paper|sat or {land,sea,line,route,ink,acc,bg}, travel (s), unit km|mi, grid, labels, distance, pin (color), street true (streets, places as addresses or lat/lon), mode car|walk|straight (street route)');
     if (f) console.log("params:\n" + f(e.id, P).map((q) => "  " + q.k + "  " + (q.en || q.tr) + "  default " + JSON.stringify(q.def) + (q.opts ? "  one of " + q.opts.map((o) => o[0]).join("|") : q.min !== undefined ? "  " + q.min + ".." + q.max : "")).join("\n")); return;
   }
+  if (cmd === "find") { const q = pos.join(" "); if (!q) die("Find what? find \"Galata Kulesi, Istanbul\""); const L = await Z.find(R, q, opt.lang === "en" ? "en" : "tr"); if (!L.length) die("Nothing found. Try fewer words, or the street and the district."); L.forEach((r) => console.log(`${r.n}${r.type ? " [" + r.type + "]" : ""}  ${r.sub}\n    "lat": ${r.lat}, "lon": ${r.lon}`)); return; }
   if (["check", "still", "sheet", "render", "_part"].indexOf(cmd) < 0) die("Unknown command.\n" + HELP);
-  const { S, dir, f } = spec(R); let c = await X.composer(R, S, dir); if (opt.draft) c = await X.composer(R, draft(S, c), dir);
-  if (cmd === "check") { console.log(`OK. ${c.dur.toFixed(2)} s, ${c.W}x${c.H}, ${c.fps} fps`); c.TL.T.forEach((s, i) => console.log(`  scene ${i}: ${s.a.toFixed(2)} - ${s.b.toFixed(2)}`)); return; }
+  const { S, dir, f, notes } = await spec(R); let c = await X.composer(R, S, dir); if (opt.draft) c = await X.composer(R, draft(S, c), dir);
+  if (cmd === "check") { console.log(`OK. ${c.dur.toFixed(2)} s, ${c.W}x${c.H}, ${c.fps} fps`); c.TL.T.forEach((s, i) => console.log(`  scene ${i}: ${s.a.toFixed(2)} - ${s.b.toFixed(2)}`)); notes.forEach((n) => console.log("  " + n)); return; }
   if (cmd === "still") { const o = outFile("still.png"); fs.writeFileSync(o, c.frame(+(opt.t || 0)).toBuffer("image/png")); console.log(o); return; }
   if (cmd === "sheet") {
     const n = Math.max(2, Math.min(40, +(opt.n || 12))), col = c.W > c.H ? 4 : 6, w = c.W > c.H ? 480 : 300, h = Math.round(w * c.H / c.W), cv = C.createCanvas(col * (w + 8) + 8, Math.ceil(n / col) * (h + 34) + 8), g = cv.getContext("2d"); g.fillStyle = "#777"; g.fillRect(0, 0, cv.width, cv.height); g.font = '600 18px "Text"';

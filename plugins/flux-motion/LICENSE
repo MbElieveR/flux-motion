@@ -15,7 +15,8 @@ are not affected.
 Third-party material keeps its own license and is not covered by the limits
 above: the Archivo fonts (SIL Open Font License 1.1, see
 engine/fonts/OFL-Archivo.txt in the plugin folder), Natural Earth map data
-(public domain), and the npm packages that are installed on first run.
+(public domain), OpenStreetMap data that is downloaded for street maps
+(ODbL, © OpenStreetMap contributors), and the npm packages that are installed on first run.
 
 FLUX Motion is provided "as is", without warranty of any kind. The copyright
 holder is not liable for any damage arising from its use.

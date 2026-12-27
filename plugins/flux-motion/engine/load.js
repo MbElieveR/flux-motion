@@ -1,7 +1,7 @@
 /* FLUX renderers in Node: loads the panel's canvas code into one sandbox with a tiny DOM stand-in. */
 "use strict";
 const fs = require("fs"), path = require("path"), vm = require("vm");
-const FILES = ["presets", "sfx", "overlay-pv", "measure-pv", "prloc", "prv-text", "prv-shape", "prv-counter", "prv-loc", "prv-typo", "prfx3", "prv-bg", "prv-ovl", "prv-look", "prv-band", "fx2d-lib", "prv-fx", "maps-lib", "maps-data/countries", "maps-data/land", "maps-data/places", "maps", "prv-maps"];
+const FILES = ["presets", "sfx", "overlay-pv", "measure-pv", "prloc", "prv-text", "prv-shape", "prv-counter", "prv-loc", "prv-typo", "prfx3", "prv-bg", "prv-ovl", "prv-look", "prv-band", "fx2d-lib", "prv-fx", "maps-lib", "maps-data/countries", "maps-data/land", "maps-data/places", "maps", "maps-street", "maps-plus", "prv-maps"];
 
 module.exports = function load(C, log) {
   const el = () => new Proxy(function () { }, {

@@ -46,8 +46,8 @@ function payload(R, L, V) {
   else if (c === "overlay") P = Object.assign(base, { amt: num(L.amount, 60), blend: "auto", fps: 12, bm: p.bm });
   else if (c === "band") { P = R.w.FluxBand.payload(e.id, { lang: "en" }); Object.assign(cx, { txt: L.text || "", col: L.color || "#FFFFFF", bcol: typeof L.box === "string" ? L.box : "#000000" }); }
   else if (c === "map") {
-    const locs = (L.places || []).map((q) => place(R, q)), sty = L.style || "dark";
-    P = { cat: "maps", id: e.id, lang: V.lang, st: { scene: e.id, locs, style: typeof sty === "object" ? "custom" : sty, cust: typeof sty === "object" ? Object.assign({ base: "dark" }, sty) : null, dur: num(L.travel, 0), unit: L.unit === "mi" ? "mi" : "km", grid: L.grid !== false, labels: L.labels !== false, dist: L.distance !== false, sR: 1000, nbRef: null, time: false, pinC: "", icC: "" } };
+    const Z = L._street, locs = Z ? Z.locs : (L.places || []).map((q) => place(R, q)), sty = L.style || "dark";
+    P = { cat: "maps", id: e.id, lang: V.lang, st: { scene: e.id, locs, style: typeof sty === "object" ? "custom" : sty, cust: typeof sty === "object" ? Object.assign({ base: "dark" }, sty) : null, dur: num(L.travel, 0), unit: L.unit === "mi" ? "mi" : "km", grid: L.grid !== false, labels: L.labels !== false, dist: L.distance !== false, sR: 1000, nbRef: null, time: false, pinC: L.pin || "", icC: "" } }; if (Z) Object.assign(P.st, { osm: Z.osm, way: Z.way, fit: Z.fit, pad: Z.pad, k: Z.k, ready: Z.ready, quiet: true });
   }
   if (/^(counter|shape|loc)$/.test(c)) { cx.size = num(L.size, c === "counter" ? (V.tall ? 140 : 190) : 160); if (L.font) cx.font = L.font; else if (c !== "shape") cx.font = "Text-ExtraBold"; }
   P.cx = Object.assign(cx, L.params || {}); return P;
@@ -63,7 +63,7 @@ function place(R, q) {
 function def(R, L, V) { const e = R.IDX[L.use], P = payload(R, L, V), d = R.w.PRV_R[e.cat === "map" ? "maps" : e.cat](e.id, P); if (!d) throw new Error(L.use + " could not be drawn with these settings."); return { d, P, e }; }
 
 // ---------------- Spec check ----------------
-const LK = "use at dur x y scale rotate opacity blend exit pace text lines label sub from to count prefix suffix decimals color accent colors ink box font size width params places style travel unit grid labels distance amount src fit radius".split(" ");
+const LK = "use at dur x y scale rotate opacity blend exit pace text lines label sub from to count prefix suffix decimals color accent colors ink box font size width params places style travel street mode pin unit grid labels distance amount src fit radius".split(" ");
 function near(id, all) { const t = String(id).split("/").pop().toLowerCase(); return all.filter((x) => x.toLowerCase().indexOf(t.slice(0, 4)) >= 0).slice(0, 5); }
 function check(R, S, dir) {
   const E = [], bad = (at, m) => E.push(at + ": " + m), ids = Object.keys(R.IDX), file = (at, f) => { const q = path.resolve(dir, String(f)); if (!fs.existsSync(q)) bad(at, "file not found: " + f); };
@@ -74,7 +74,8 @@ function check(R, S, dir) {
     col(at, L.color); col(at, L.accent); (L.colors || []).forEach((c) => col(at, c)); if (typeof L.box === "string") col(at, L.box);
     if (L.use === "image") return L.src ? file(at, L.src) : bad(at, 'image needs "src"');
     if (!R.IDX[L.use]) { const n = near(L.use, ids); return bad(at, "unknown element " + JSON.stringify(L.use) + (n.length ? ". Close: " + n.join(", ") : ". Run: list")); }
-    if (R.IDX[L.use].cat === "map") { const n = (L.places || []).length; if (!n) return bad(at, 'maps need "places"'); if (/route|fly/.test(L.use) && n < 2) return bad(at, L.use + " needs at least 2 places"); }
+    if (L.pin !== undefined) col(at, L.pin); if (!L.street && L.mode !== undefined) bad(at, '"mode" needs "street": true');
+    if (R.IDX[L.use].cat === "map") { const n = (L.places || []).length; if (!n) return bad(at, 'maps need "places"'); if (/route|fly/.test(L.use) && n < 2) return bad(at, L.use + " needs at least 2 places"); if (L.street && !L._street) return; }
     if (R.IDX[L.use].cat === "text" && L.text === undefined && !L.lines) return bad(at, 'needs "text" or "lines"');
     if (R.IDX[L.use].p.typo) { const T = R.w.FluxTypo.payload(L.use.slice(5), { lang: "en", tpl: "" }).items.filter((i) => i.k === "t"), n = (L.lines || String(L.text).split(/\n|\|/)).length; if (n !== T.length) return bad(at, L.use + " needs exactly " + T.length + ' "lines", like ' + JSON.stringify(T.map((i) => i.x)) + ", got " + n); }
     try { const x = def(R, L, vars(R, S)), f = R.w.PRV_PARAMS[x.e.cat]; if (f && L.params) { const ks = f(x.e.id, x.P).map((q) => q.k); for (const k in L.params) if (ks.indexOf(k) < 0) bad(at, 'unknown param "' + k + '" for ' + L.use + ". Has: " + ks.join(", ")); } } catch (e) { bad(at, e.message); }
@@ -187,4 +188,4 @@ async function composer(R, S, dir) {
   }
   return { W, H, fps, dur: TL.dur, N: Math.max(1, Math.round(TL.dur * fps)), frame, TL };
 }
-module.exports = { runtime, check, composer, payload, vars, CATS, CAMS, TRANS, MAPS, SIZES };
+module.exports = { runtime, check, composer, payload, vars, CATS, CAMS, TRANS, MAPS, SIZES, size };
