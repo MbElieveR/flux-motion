@@ -1,7 +1,7 @@
 {
   "name": "flux-motion",
   "displayName": "FLUX Motion",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Claude makes motion graphics videos with the FLUX element library: kinetic typography, counters, callouts, animated maps, backgrounds, transitions and sound. Renders MP4 on your computer, no Adobe app needed.",
   "author": { "name": "MbElieveR", "url": "https://github.com/MbElieveR" },
   "keywords": ["motion graphics", "video", "kinetic typography", "maps", "animation"]

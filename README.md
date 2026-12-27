@@ -17,6 +17,10 @@ Then write, for example: "Make a 15 second vertical video with FLUX: 3 facts abo
 
 You need Node 18 or newer. The first video installs a drawing library and, if missing, ffmpeg into `~/.flux-motion`.
 
+## License
+
+All rights reserved. You may use FLUX Motion for free, also for paid work, and the videos you make are yours. You may not resell or redistribute the plugin or its elements. See `LICENSE`.
+
 ## Credits
 
 - Fonts: Archivo by The Archivo Project Authors, SIL Open Font License 1.1 (`engine/fonts/OFL-Archivo.txt`). Static weights, renamed.

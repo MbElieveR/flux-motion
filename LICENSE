@@ -1,0 +1,21 @@
+FLUX Motion License
+Copyright (c) 2026 MbElieveR. All rights reserved.
+
+You may:
+- install and run FLUX Motion, for personal and commercial work;
+- use, publish and sell the videos and images you make with it. They are yours.
+
+Without written permission from the copyright holder you may not:
+- sell, rent, sublicense or redistribute FLUX Motion or parts of it;
+- publish a modified copy, or use its code or elements in another product.
+
+Rights that GitHub's Terms of Service give to users of public repositories
+are not affected.
+
+Third-party material keeps its own license and is not covered by the limits
+above: the Archivo fonts (SIL Open Font License 1.1, see
+engine/fonts/OFL-Archivo.txt in the plugin folder), Natural Earth map data
+(public domain), and the npm packages that are installed on first run.
+
+FLUX Motion is provided "as is", without warranty of any kind. The copyright
+holder is not liable for any damage arising from its use.
