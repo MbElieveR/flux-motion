@@ -1,3 +1,5 @@
+<img src="https://raw.githubusercontent.com/MbElieveR/flux-motion/main/plugins/flux-motion/.claude-plugin/icon.png" width="96" alt="FLUX">
+
 # FLUX Motion for Claude
 
 Ask Claude for a motion video; it builds one from FLUX elements and saves an MP4. Kinetic typography, counters, animated maps, callouts, backgrounds, transitions and sounds. Everything is rendered on your computer. No Adobe app is needed.
