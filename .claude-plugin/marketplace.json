@@ -1,0 +1,8 @@
+{
+  "name": "flux",
+  "owner": { "name": "MbElieveR" },
+  "description": "FLUX motion graphics tools for Claude",
+  "plugins": [
+    { "name": "flux-motion", "source": "./plugins/flux-motion", "description": "Kinetic typography, counters, animated maps and motion graphics videos made from FLUX elements, rendered to MP4." }
+  ]
+}
