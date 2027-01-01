@@ -3,6 +3,6 @@
   "owner": { "name": "MbElieveR" },
   "description": "FLUX motion graphics tools for Claude",
   "plugins": [
-    { "name": "flux-motion", "source": "./plugins/flux-motion", "description": "Kinetic typography, counters, animated maps and motion graphics videos made from FLUX elements, rendered to MP4." }
+    { "name": "flux-motion", "source": "./plugins/flux-motion", "description": "Kinetic typography, counters, a map of one place and what is near it, captions and motion graphics videos made from FLUX elements, rendered to MP4." }
   ]
 }

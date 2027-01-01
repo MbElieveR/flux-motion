@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* FLUX Motion CLI. Run without arguments for help. */
 "use strict";
-const fs = require("fs"), os = require("os"), path = require("path"), cp = require("child_process"), D = require("./deps.js"), X = require("./compose.js"), Z = require("./street.js");
+const fs = require("fs"), os = require("os"), path = require("path"), cp = require("child_process"), D = require("./deps.js"), X = require("./compose.js"), Z = require("./street.js"), CAP = require("./captions.js"), PANEL = require("./panel.js");
 const A = process.argv.slice(2), cmd = A.shift(), opt = {}, pos = [];
 for (let i = 0; i < A.length; i++) { const m = /^--?([a-z]+)$/.exec(A[i]); if (!m) pos.push(A[i]); else if (/^(draft|alpha|json)$/.test(m[1])) opt[m[1]] = true; else opt[m[1]] = A[++i]; }
 const die = (m) => { console.error(m); process.exit(1); };
@@ -9,6 +9,8 @@ const HELP = `FLUX Motion
   list [group]                       elements you can use (text, counter, shape, loc, fx, bg, overlay, band, map, camera, transition, sfx, fonts)
   info <group/id>                    every setting of one element, with defaults
   find "<address or place>"          coordinates for street-level maps
+  listen <video or audio> -o lines.json          Turkish speech -> caption lines you can correct
+  subtitle <video> <lines.json> -o out.mp4       puts the caption lines on a video
   check <video.json>                 find mistakes in a spec without rendering
   still <video.json> -t 1.5 -o a.png one frame
   sheet <video.json> -o sheet.png    contact sheet of the whole video (-n 12 frames)
@@ -45,12 +47,14 @@ async function part(R, c, ff, f, a, b, tick) { // frames a..b-1 -> one segment
     if (g && !G[g]) die("Groups: " + Object.keys(G).join(", ")); for (const k in G) if (!g || g === k) console.log((g ? "" : "\n# " + k + "\n") + G[k].join("\n")); return;
   }
   if (cmd === "info") {
-    const e = R.IDX[pos[0]]; if (!e) die("Unknown element. Run: list"); const L = { use: pos[0], places: ["Istanbul", "Ankara"], text: e.cat === "text" && !e.p.typo ? "Text" : undefined }, V = X.vars(R, {}), P = X.payload(R, L, V), f = R.w.PRV_PARAMS[e.cat], d = R.w.PRV_R[e.cat === "map" ? "maps" : e.cat](e.id, P);
+    const e = R.IDX[pos[0]]; if (!e) die(PANEL.GONE[pos[0]] ? PANEL.SAY(PANEL.GONE[pos[0]]) : "Unknown element. Run: list"); const L = { use: pos[0], places: ["Istanbul"], text: e.cat === "text" && !e.p.typo ? "Text" : undefined }, V = X.vars(R, {}), P = X.payload(R, L, V), f = R.w.PRV_PARAMS[e.cat], d = R.w.PRV_R[e.cat === "map" ? "maps" : e.cat](e.id, P);
     console.log(pos[0] + "  " + e.name + "\nsuggested length: " + (d ? Math.round(d.dur * 10) / 10 + " s" : "-")); if (e.p.typo) console.log("lines: " + P.typo.items.filter((i) => i.k === "t").map((i) => JSON.stringify(i.x)).join(", "));
-    if (e.cat === "map") console.log('fields: places ["Paris", {"name","lat","lon"}], style dark|light|flux|paper|sat or {land,sea,line,route,ink,acc,bg}, travel (s), unit km|mi, grid, labels, distance, pin (color), street true (streets, places as addresses or lat/lon), mode car|walk|straight (street route)');
+    if (e.cat === "map") console.log('fields: places [one place: "Paris" or {"name","lat","lon"}], travel (s), unit km|mi, grid, labels, distance, street true (streets; the place is an address or lat/lon). map/nearby: show [' + Object.keys(Z.KIND).join(", ") + '], each 1|2, within (km), skip [names]. Colors are fixed.');
     if (f) console.log("params:\n" + f(e.id, P).map((q) => "  " + q.k + "  " + (q.en || q.tr) + "  default " + JSON.stringify(q.def) + (q.opts ? "  one of " + q.opts.map((o) => o[0]).join("|") : q.min !== undefined ? "  " + q.min + ".." + q.max : "")).join("\n")); return;
   }
   if (cmd === "find") { const q = pos.join(" "); if (!q) die("Find what? find \"Galata Kulesi, Istanbul\""); const L = await Z.find(R, q, opt.lang === "en" ? "en" : "tr"); if (!L.length) die("Nothing found. Try fewer words, or the street and the district."); L.forEach((r) => console.log(`${r.n}${r.type ? " [" + r.type + "]" : ""}  ${r.sub}\n    "lat": ${r.lat}, "lon": ${r.lon}`)); return; }
+  if (cmd === "listen") { const f = pos[0]; if (!f || !fs.existsSync(f)) die("Which video or audio file?"); const L = await CAP.listen(path.resolve(f), (m) => console.error(m)), o = outFile(f.replace(/\.[^.]+$/, "") + ".lines.json"); fs.writeFileSync(o, '{ "source": ' + JSON.stringify(path.basename(f)) + ', "lines": [\n' + L.map((x) => "  " + JSON.stringify(x)).join(",\n") + "\n] }\n"); console.log(o + "\n" + L.map((x) => x.at.toFixed(2) + " - " + x.to.toFixed(2) + "  " + x.text).join("\n")); return; }
+  if (cmd === "subtitle") { const f = pos[0]; if (!f || !fs.existsSync(f)) die("Which video?"); if (!pos[1]) die("Which lines.json? Make one with: listen"); const q = CAP.read(pos[1]); if (q.errors.length) die("Problems in " + pos[1] + ":\n- " + q.errors.join("\n- ")); const o = outFile(f.replace(/\.[^.]+$/, "") + ".captions.mp4"); if (o === path.resolve(f)) die("The result would replace the original. Give another name with -o"); const r = await CAP.burn(C, path.resolve(f), q.lines, o, (m) => console.error(m)); console.log(`${o}\n${r.dur.toFixed(2)} s, ${r.W}x${r.H}, ${(fs.statSync(o).size / 1e6).toFixed(1)} MB`); return; }
   if (["check", "still", "sheet", "render", "_part"].indexOf(cmd) < 0) die("Unknown command.\n" + HELP);
   const { S, dir, f, notes } = await spec(R); let c = await X.composer(R, S, dir); if (opt.draft) c = await X.composer(R, draft(S, c), dir);
   if (cmd === "check") { console.log(`OK. ${c.dur.toFixed(2)} s, ${c.W}x${c.H}, ${c.fps} fps`); c.TL.T.forEach((s, i) => console.log(`  scene ${i}: ${s.a.toFixed(2)} - ${s.b.toFixed(2)}`)); notes.forEach((n) => console.log("  " + n)); return; }

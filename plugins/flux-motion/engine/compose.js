@@ -1,10 +1,10 @@
 /* Turns a video spec (JSON) into frames. Pure: the same (spec, t) always gives the same frame. */
 "use strict";
-const fs = require("fs"), path = require("path"), load = require("./load.js");
+const fs = require("fs"), path = require("path"), load = require("./load.js"), PANEL = require("./panel.js"), CAP = require("./captions.js"), NEAR = require("./nearby.js");
 const SIZES = { "16:9": [1920, 1080], "9:16": [1080, 1920], "1:1": [1080, 1080], "4:5": [1080, 1350], "4k": [3840, 2160] };
 // Elements that only exist as After Effects layers, or need a tracked 3D shot
 const SKIP = /^(road_|ground_text|stand_text|plot$|fill$|circle$|dashed$|saber$|flow$|ov_flicker$|ov_rgb$|ov_flare$|band_estate$|band_ecom$)/;
-const CATS = ["text", "band", "counter", "shape", "loc", "fx", "bg", "overlay"], MAPS = { globe: "Globe spins and stops on one place", country: "One country is highlighted", pin: "Pins drop on 1-8 places", route: "A line travels through 2-8 places, with distance", fly: "Camera flies between 2-8 places" };
+const CATS = ["text", "band", "counter", "shape", "loc", "fx", "bg", "overlay"], MAPS = { globe: "Globe spins and stops on one place", country: "One country is highlighted", pin: "A pin drops on one place", nearby: "One project and the places around it, with distances (street level)" };
 const CAMS = ["push_in", "pull_out", "drift_left", "drift_right", "ken_burns", "handheld", "impact"];
 const TRANS = ["fade", "whip_left", "whip_right", "whip_up", "whip_down", "zoom", "spin", "blur_punch", "blur_slide_left", "blur_slide_right", "whip_zoom", "wipe_left", "wipe_right", "clock_wipe", "blinds"];
 const OPS = { NORMAL: "source-over", SCREEN: "screen", ADD: "lighter", OVERLAY: "overlay", SOFT_LIGHT: "soft-light", SOFTLIGHT: "soft-light", MULTIPLY: "multiply", LIGHTEN: "lighten" };
@@ -15,6 +15,7 @@ function runtime(C) {
   const w = load(C), F = path.join(__dirname, "fonts");
   // One alias per file as well: Skia only honours font-weight inside a family when every weight was also registered on its own
   for (const f of fs.readdirSync(F)) if (/\.ttf$/.test(f)) C.GlobalFonts.registerFromPath(path.join(F, f), f.replace(/[-.]|ttf$/g, ""));
+  w.FMAP.GLYPH.road = [["p", [[-3, -7.5], [3, -7.5], [7, 7.5], [-7, 7.5]]], ["b", [[-0.5, -5.5], [0.5, -5.5], [0.6, -2.5], [-0.6, -2.5]]], ["b", [[-0.8, -0.5], [0.8, -0.5], [1, 3.5], [-1, 3.5]]]];
   const K = w.MORAJ, IDX = {};
   for (const c of CATS) for (const p of K[c] || []) if (!SKIP.test(p.id)) IDX[c + "/" + p.id] = { cat: c, id: p.id, name: p.en || p.tr, p };
   for (const k in MAPS) IDX["map/" + k] = { cat: "map", id: k, name: MAPS[k], p: {} };
@@ -46,8 +47,8 @@ function payload(R, L, V) {
   else if (c === "overlay") P = Object.assign(base, { amt: num(L.amount, 60), blend: "auto", fps: 12, bm: p.bm });
   else if (c === "band") { P = R.w.FluxBand.payload(e.id, { lang: "en" }); Object.assign(cx, { txt: L.text || "", col: L.color || "#FFFFFF", bcol: typeof L.box === "string" ? L.box : "#000000" }); }
   else if (c === "map") {
-    const Z = L._street, locs = Z ? Z.locs : (L.places || []).map((q) => place(R, q)), sty = L.style || "dark";
-    P = { cat: "maps", id: e.id, lang: V.lang, st: { scene: e.id, locs, style: typeof sty === "object" ? "custom" : sty, cust: typeof sty === "object" ? Object.assign({ base: "dark" }, sty) : null, dur: num(L.travel, 0), unit: L.unit === "mi" ? "mi" : "km", grid: L.grid !== false, labels: L.labels !== false, dist: L.distance !== false, sR: 1000, nbRef: null, time: false, pinC: L.pin || "", icC: "" } }; if (Z) Object.assign(P.st, { osm: Z.osm, way: Z.way, fit: Z.fit, pad: Z.pad, k: Z.k, ready: Z.ready, quiet: true });
+    const Z = L._street, locs = Z ? Z.locs : (L.places || []).slice(0, 1).map((q) => place(R, q)), id = e.id === "nearby" ? "pin" : e.id;
+    P = { cat: "maps", id, lang: V.lang, st: { scene: id, locs, style: "flux", cust: null, dur: num(L.travel, 0), unit: L.unit === "mi" ? "mi" : "km", grid: L.grid !== false, labels: L.labels !== false, dist: L.distance !== false, sR: 1000, nbRef: "p0", time: false, pinC: "", icC: "" } }; if (Z) Object.assign(P.st, { near: Z.near, osm: Z.osm, pad: Z.pad, k: Z.k, ready: Z.ready, quiet: true });
   }
   if (/^(counter|shape|loc)$/.test(c)) { cx.size = num(L.size, c === "counter" ? (V.tall ? 140 : 190) : 160); if (L.font) cx.font = L.font; else if (c !== "shape") cx.font = "Text-ExtraBold"; }
   P.cx = Object.assign(cx, L.params || {}); return P;
@@ -60,22 +61,22 @@ function place(R, q) {
   const m = R.w.FluxMaps.search(String(q), "en")[0]; if (!m) throw new Error('Place not found: "' + q + '". Use {"name":"...","lat":..,"lon":..}.');
   return { k: m.k, lvl: m.lvl || m.k, tr: m.tr, en: m.en, lat: +m.lat, lon: +m.lon, iso: m.iso || "", bb: m.bb || null, sub: "" };
 }
-function def(R, L, V) { const e = R.IDX[L.use], P = payload(R, L, V), d = R.w.PRV_R[e.cat === "map" ? "maps" : e.cat](e.id, P); if (!d) throw new Error(L.use + " could not be drawn with these settings."); return { d, P, e }; }
+function def(R, L, V) { const e = R.IDX[L.use], P = payload(R, L, V), d = L.use === "map/nearby" ? L._street && NEAR.make(R, P) : R.w.PRV_R[e.cat === "map" ? "maps" : e.cat](P.id, P); if (!d) throw new Error(L.use + " could not be drawn with these settings."); return { d, P, e }; }
 
 // ---------------- Spec check ----------------
-const LK = "use at dur x y scale rotate opacity blend exit pace text lines label sub from to count prefix suffix decimals color accent colors ink box font size width params places style travel street mode pin unit grid labels distance amount src fit radius".split(" ");
+const LK = "use at dur x y scale rotate opacity blend exit pace text lines label sub from to count prefix suffix decimals color accent colors ink box font size width params places travel street show each within skip names unit grid labels distance amount src fit radius".split(" ");
 function near(id, all) { const t = String(id).split("/").pop().toLowerCase(); return all.filter((x) => x.toLowerCase().indexOf(t.slice(0, 4)) >= 0).slice(0, 5); }
 function check(R, S, dir) {
   const E = [], bad = (at, m) => E.push(at + ": " + m), ids = Object.keys(R.IDX), file = (at, f) => { const q = path.resolve(dir, String(f)); if (!fs.existsSync(q)) bad(at, "file not found: " + f); };
   const col = (at, v) => { if (v !== undefined && !HEX.test(v)) bad(at, "colors are #RRGGBB, got " + JSON.stringify(v)); };
   const layer = (L, at) => {
     if (!L || typeof L !== "object") return bad(at, "a layer is an object");
+    const pw = PANEL.why(L); if (pw.length) return pw.forEach((m) => bad(at, m));
     for (const k in L) if (LK.indexOf(k) < 0) bad(at, 'unknown field "' + k + '"');
     col(at, L.color); col(at, L.accent); (L.colors || []).forEach((c) => col(at, c)); if (typeof L.box === "string") col(at, L.box);
     if (L.use === "image") return L.src ? file(at, L.src) : bad(at, 'image needs "src"');
     if (!R.IDX[L.use]) { const n = near(L.use, ids); return bad(at, "unknown element " + JSON.stringify(L.use) + (n.length ? ". Close: " + n.join(", ") : ". Run: list")); }
-    if (L.pin !== undefined) col(at, L.pin); if (!L.street && L.mode !== undefined) bad(at, '"mode" needs "street": true');
-    if (R.IDX[L.use].cat === "map") { const n = (L.places || []).length; if (!n) return bad(at, 'maps need "places"'); if (/route|fly/.test(L.use) && n < 2) return bad(at, L.use + " needs at least 2 places"); if (L.street && !L._street) return; }
+    if (R.IDX[L.use].cat === "map") { const n = (L.places || []).length; if (!n) return bad(at, 'maps need "places"'); if (L.use === "map/nearby" && !L.street) return bad(at, 'map/nearby needs "street": true'); if (L.street && !L._street) return; }
     if (R.IDX[L.use].cat === "text" && L.text === undefined && !L.lines) return bad(at, 'needs "text" or "lines"');
     if (R.IDX[L.use].p.typo) { const T = R.w.FluxTypo.payload(L.use.slice(5), { lang: "en", tpl: "" }).items.filter((i) => i.k === "t"), n = (L.lines || String(L.text).split(/\n|\|/)).length; if (n !== T.length) return bad(at, L.use + " needs exactly " + T.length + ' "lines", like ' + JSON.stringify(T.map((i) => i.x)) + ", got " + n); }
     try { const x = def(R, L, vars(R, S)), f = R.w.PRV_PARAMS[x.e.cat]; if (f && L.params) { const ks = f(x.e.id, x.P).map((q) => q.k); for (const k in L.params) if (ks.indexOf(k) < 0) bad(at, 'unknown param "' + k + '" for ' + L.use + ". Has: " + ks.join(", ")); } } catch (e) { bad(at, e.message); }
@@ -94,6 +95,7 @@ function check(R, S, dir) {
   (S.over || []).forEach((L, i) => layer(L, "over[" + i + "]"));
   const A = S.audio || {}; if (A.music) file("audio.music", A.music); if (A.voice) file("audio.voice", A.voice);
   (A.sfx || []).forEach((x, i) => { if (x.src) file("audio.sfx[" + i + "]", x.src); else if (!R.SFX.some((q) => q.id === x.id)) bad("audio.sfx[" + i + "]", "id is one of " + R.SFX.map((q) => q.id).join(", ")); if (!(x.at >= 0)) bad("audio.sfx[" + i + "]", '"at" (seconds) is missing'); });
+  if (S.captions !== undefined) CAP.read(S.captions, dir).errors.forEach((m) => bad("captions", m));
   return E;
 }
 function size(S) { const s = S.size || "16:9"; if (SIZES[s]) return SIZES[s]; const m = /^(\d+)x(\d+)$/.exec(s); return m && +m[1] >= 128 && +m[2] >= 128 && +m[1] <= 4096 && +m[2] <= 4096 && !(m[1] % 2) && !(m[2] % 2) ? [+m[1], +m[2]] : null; }
@@ -107,6 +109,7 @@ function timeline(S) {
 async function composer(R, S, dir) {
   const C = R.C, [W, H] = size(S), k0 = Math.min(W, H) / 1080, V = vars(R, S), TL = timeline(S), fps = S.fps || 30, IMG = {}, M = C.createCanvas(8, 8).getContext("2d");
   for (const n in S.fonts || {}) C.GlobalFonts.registerFromPath(path.resolve(dir, S.fonts[n]), n);
+  const CL = S.captions !== undefined ? CAP.read(S.captions, dir).lines : null, c0 = num((S.audio || {}).voiceAt, 0);
   const all = S.scenes.reduce((a, q) => a.concat(q.layers || [], typeof q.bg === "object" && q.bg ? [q.bg] : []), (S.over || []).concat(typeof S.bg === "object" && S.bg ? [S.bg] : []));
   for (const L of all) if (L.use === "image") IMG[L.src] = await C.loadImage(path.resolve(dir, L.src));
   const pool = {}, canvas = (n, w, h) => { const c = pool[n + w + "x" + h] || (pool[n + w + "x" + h] = C.createCanvas(w, h)), g = c.getContext("2d"); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; g.filter = "none"; g.clearRect(0, 0, w, h); return g; };
@@ -184,7 +187,7 @@ async function composer(R, S, dir) {
     t = cl(t, 0, TL.dur - 1e-6); let i = TL.T.length - 1; while (i > 0 && t < TL.T[i].a) i--;
     const s = TL.T[i], g = canvas("out", W, H);
     if (s.tr && t < s.a + s.tr.dur) trans(g, s.tr.id, scene(i - 1, t, 0), scene(i, t, 1), (t - s.a) / s.tr.dur); else g.drawImage(scene(i, t, 0), 0, 0);
-    (S.over || []).forEach((L) => layer(g, L, t, TL.dur)); return g.canvas;
+    (S.over || []).forEach((L) => layer(g, L, t, TL.dur)); if (CL) CAP.draw(g, W, H, CAP.at(CL, t - c0)); return g.canvas;
   }
   return { W, H, fps, dur: TL.dur, N: Math.max(1, Math.round(TL.dur * fps)), frame, TL };
 }

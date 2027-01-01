@@ -16,6 +16,7 @@ Made by `tools/reference.js`. Do not edit by hand.
 | `scenes` | The list of scenes |
 | `over` | Layers over the whole video (band, grain, logo). Times count from the video's start |
 | `audio` | `music`, `musicVolume`, `voice`, `voiceAt`, `voiceVolume`, `fade`, `sfx: [{"id" or "src","at","volume"}]` |
+| `captions` | A `lines.json` file (see SKILL.md). Times count from the voice's start. One fixed look |
 
 Paths are relative to the JSON file.
 
@@ -70,21 +71,20 @@ Fields: `label`, `sub`, `accent`, `box` (color), `color`, `size` (percent, defau
 `loc/pin` Location Pin · `loc/pin_radar` Radar Dot · `loc/pin_flag` Flag · `loc/pin_round` Round Pin · `loc/callout` Callout · `loc/label3d` 3D Label · `loc/box3d` Boxed Label · `loc/pill3d` Pill Tag · `loc/title3d` Title Card · `loc/ms3_height` 3D Height Arrow · `loc/ms3_floors` 3D Floor Pointer · `loc/ms3_area` Area Tag (m²)
 
 ### map
-Fields: `places` (city or country names, or `{"name":"Site","lat":41.1,"lon":28.7}`), `style` (dark, light, flux, paper, sat, or your own colors `{"land":"#..","sea":"#..","line":"#..","route":"#..","ink":"#..","acc":"#..","bg":"#.."}`), `travel` (seconds), `unit` (km, mi), `grid`, `labels`, `distance` (true or false). A map fills the frame, so use it as a scene's first layer.
+One map shows one place, in the FLUX colors. Fields: `places` (a list with one entry: a city or country name, or `{"name":"Site","lat":41.1,"lon":28.7}`), `travel` (seconds), `unit` (km, mi), `grid`, `labels`, `distance` (true or false). A map fills the frame, so use it as a scene's first layer.
 
-**Street level:** add `"street": true` to `globe`, `pin`, `route` or `fly`. Real streets, parks, water and rail lines are downloaded from OpenStreetMap and kept for later runs.
+**Street level:** add `"street": true` to `globe`, `pin` or `nearby`. Real streets, parks, water and rail lines are downloaded from OpenStreetMap and kept for later runs.
 
-- `places`: an address or place name (`"Galata Kulesi, İstanbul"`), or `{"name","lat","lon"}`. `name` is the label. `{"name":"Our shop","find":"Istiklal Cd. 10, Beyoglu"}` searches one text and shows another. `icon`: gen, train, metro, tram, bus, hosp, uni, school, mall.
-- `mode` (route): `car` (default) and `walk` follow the roads, `straight` draws direct lines. The label counts up to that distance.
-- `pin`: pin color. Places can be at most 25 km apart.
-- `check` prints which address each text matched and the distances. Use those numbers in your texts.
-- Street scenes in one video share their map, so a `globe` that ends on the first place cuts well to a `route`.
+- `places`: an address or place name (`"Galata Kulesi, İstanbul"`), or `{"name","lat","lon"}`. `name` is the label. `{"name":"Our shop","find":"Istiklal Cd. 10, Beyoglu"}` searches one text and shows another. `icon`: gen, hosp, uni, metro, train, tram, bus, school, mall, road.
+- `check` prints which address the text matched.
+- Street scenes in one video show the same project and share their map, so a `globe` cuts well to a `nearby`.
+
+**`map/nearby`:** `show` (list of rail, uni, school, hosp, mall, bus, road; default rail, hosp, uni, road), `each` (1 or 2 of every kind), `within` (km, 0.3 to 10, default 5), `skip` (parts of names to leave out), `names` (`{"name on the map":"name to show"}`). At most 6 places, nearest first. Give the scene about 2.5 s plus 1 s for each place.
 
 - `map/globe` Globe spins and stops on one place. 9.9 s
 - `map/country` One country is highlighted. 5.8 s
-- `map/pin` Pins drop on 1-8 places. 5.9 s
-- `map/route` A line travels through 2-8 places, with distance. 6.8 s
-- `map/fly` Camera flies between 2-8 places. 7.3 s
+- `map/pin` A pin drops on one place. 5.4 s
+- `map/nearby` One project and the places around it, with distances (street level). about 8 s
 
 ### bg
 Fields: `colors` (3: main, second, dark). Use as `bg` or as a layer.
